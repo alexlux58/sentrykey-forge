@@ -1,0 +1,16 @@
+[Unit]
+Description=Run SentryKey Forge daily at 2:15 AM
+Documentation=https://github.com/yourname/sentrykey-forge
+
+[Timer]
+# Run daily at 2:15 AM
+OnCalendar=*-*-* 02:15:00
+
+# Catch up if system was off during scheduled time
+Persistent=true
+
+# Add random delay up to 5 minutes to prevent thundering herd
+RandomizedDelaySec=300
+
+[Install]
+WantedBy=timers.target

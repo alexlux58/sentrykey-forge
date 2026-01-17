@@ -1,0 +1,89 @@
+# SentryKey Forge Configuration
+# Copy this file to config.yaml and customize for your environment
+
+targets:
+  repos:
+    - path: "./test_data"     # Local path to scan (for testing)
+      type: "local"           # "local" or "git"
+      incremental: false      # Use git diff for faster scans
+    # - path: "/path/to/your/repo"
+    #   type: "local"
+    # - path: "https://github.com/org/repo.git"
+    #   type: "git"
+    #   branch: "main"
+
+  buckets: []
+    # - uri: "s3://your-bucket"
+    #   provider: "s3"
+    #   max_objects: 1000
+
+  ci_artifacts: []
+    # - type: "jenkins"
+    #   base_url: "https://jenkins.yourcompany.com"
+    #   job_path: "/job/your-job"
+
+ai:
+  enabled: false              # Set to true and provide API key via env
+  provider: "openai"          # "openai" or "anthropic"
+  model: "gpt-4o-mini"        # Model to use for triage
+  max_daily_requests: 50      # Rate limit for AI API calls
+  timeout: 30s                # Timeout per AI request
+
+database:
+  path: "./data/forge.db"
+  encrypt_secrets: false      # Set to true and provide FORGE_DB_ENCRYPTION_KEY env var
+  retention_days: 90          # Days to keep fixed findings before cleanup
+  vacuum_interval: 168h       # Run vacuum weekly
+
+scanning:
+  concurrency: 4              # Number of parallel scanner processes
+  timeout: 10m                # Timeout per target
+  scanners:                   # Scanners to use
+    - "gitleaks"
+    # - "trufflehog"          # Uncomment if trufflehog is installed
+  severity_filter: "LOW"      # Minimum severity to report
+  fail_on_severity: "HIGH"    # Minimum severity to fail CI
+
+alerting:
+  email:
+    enabled: false
+    smtp_host: "smtp.gmail.com"
+    smtp_port: 587
+    from: "alerts@yourcompany.com"
+    to:
+      - "security@yourcompany.com"
+    # Username and password via EMAIL_SMTP_USER and EMAIL_SMTP_PASS env vars
+  
+  slack:
+    enabled: false
+    webhook_url: ""           # Or set via SLACK_WEBHOOK_URL env var
+    channel: "#security-alerts"
+  
+  webhook:
+    enabled: false
+    url: ""
+    headers: {}
+
+reporting:
+  output_dir: "./reports"
+  formats:
+    - "json"
+    - "html"
+    - "sarif"                 # GitHub/GitLab compatible format
+  include_fixed: false
+
+allowlist:
+  paths:
+    - ".*test.*"
+    - ".*fixture.*"
+    - ".*example.*"
+    - ".*mock.*"
+    - ".*vendor.*"
+    - ".*node_modules.*"
+  strings:
+    - "AKIAEXAMPLE"           # Known test keys
+    - "wJalrXUtnFEMI/K7MDENG" # AWS example secret
+    - "EXAMPLE_PASSWORD"
+    - "placeholder"
+  rules:
+    - "generic-api-key"       # Uncomment to ignore noisy rules

@@ -1,0 +1,53 @@
+# Binaries
+/bin/
+/forge
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+
+# Test artifacts
+*.test
+coverage.out
+coverage.html
+
+# Data directories (local only)
+/data/
+/reports/
+/test_data/
+
+# Configuration with secrets
+configs/config.yaml
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Go
+vendor/
+go.sum
+
+# Docker
+.docker/
+
+# Logs
+*.log
+
+# Database
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+
+# Environment files with secrets
+.env
+.env.local
+.env.*.local

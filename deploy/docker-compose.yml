@@ -1,0 +1,67 @@
+# SentryKey Forge - Docker Compose Configuration
+# For local development and single-host deployment
+
+services:
+  forge:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    container_name: sentrykey-forge
+    restart: unless-stopped
+    
+    environment:
+      - TZ=${TZ:-America/Los_Angeles}
+      # AI Configuration (optional)
+      - OPENAI_API_KEY=${OPENAI_API_KEY:-}
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
+      # Database encryption (optional)
+      - FORGE_DB_ENCRYPTION_KEY=${FORGE_DB_ENCRYPTION_KEY:-}
+      # Email credentials (optional)
+      - EMAIL_SMTP_USER=${EMAIL_SMTP_USER:-}
+      - EMAIL_SMTP_PASS=${EMAIL_SMTP_PASS:-}
+      # Slack webhook (optional, can also be in config)
+      - SLACK_WEBHOOK_URL=${SLACK_WEBHOOK_URL:-}
+    
+    volumes:
+      # Persistent data
+      - forge_data:/app/data
+      - forge_reports:/app/reports
+      # Configuration
+      - ./config.yaml:/app/configs/config.yaml:ro
+      # Mount directories to scan (adjust as needed)
+      - ${SCAN_TARGET:-../test_data}:/scan:ro
+    
+    # Security: Drop all capabilities, run as non-root
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    read_only: true
+    
+    # Temp filesystem for scanner output
+    tmpfs:
+      - /tmp:mode=1777,size=100M
+
+  # Optional: Scheduled scanning using ofelia
+  scheduler:
+    image: mcuadros/ofelia:latest
+    container_name: forge-scheduler
+    depends_on:
+      - forge
+    command: daemon --docker
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    labels:
+      ofelia.job-run.forge-scan.schedule: "0 2 * * *"  # Daily at 2 AM
+      ofelia.job-run.forge-scan.container: "sentrykey-forge"
+      ofelia.job-run.forge-scan.command: "forge --config /app/configs/config.yaml"
+
+volumes:
+  forge_data:
+    driver: local
+  forge_reports:
+    driver: local
+
+networks:
+  default:
+    name: forge-network
